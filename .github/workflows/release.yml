@@ -1,51 +1,99 @@
-name: Create Release
+name: Release
 
 on:
-  workflow_run:
-    workflows: ["Build & Release"]
-    types: [completed]
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to release (e.g. v0.1.0)'
+        required: true
+
+permissions:
+  contents: write
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
-    if: github.event.workflow_run.conclusion == 'success'
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            sidecar_ext: '.exe'
+          - os: macos-13
+            target: x86_64-apple-darwin
+            sidecar_ext: ''
+          - os: macos-14
+            target: aarch64-apple-darwin
+            sidecar_ext: ''
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
-
-      - name: Create Release
-        uses: softprops/action-gh-release@v1
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
-          files: |
-            windows-release/*
-            macos-x86_64-apple-darwin-release/*
-            macos-aarch64-apple-darwin-release/*
-          body: |
-            # Cursor v${{ github.ref_name }}
+          python-version: '3.11'
 
+      - name: Download MediaPipe models
+        shell: bash
+        run: |
+          mkdir -p src-python/models
+          curl -L -o src-python/models/hand_landmarker.task \
+            https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+          curl -L -o src-python/models/face_landmarker.task \
+            https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+
+      - name: Install Python dependencies
+        shell: bash
+        run: |
+          cd src-python
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build Python backend
+        shell: bash
+        run: |
+          cd src-python
+          pyinstaller cursor_backend.spec
+
+      - name: Copy sidecar binary
+        shell: bash
+        run: |
+          mkdir -p src-tauri/binaries
+          cp "src-python/dist/cursor-backend${{ matrix.sidecar_ext }}" \
+            "src-tauri/binaries/cursor-backend-${{ matrix.target }}${{ matrix.sidecar_ext }}"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install npm dependencies
+        run: npm install
+
+      - name: Build and publish Tauri app
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name || inputs.tag }}
+          releaseName: 'Cursor ${{ github.ref_name || inputs.tag }}'
+          releaseBody: |
             Hand gesture and eye tracking mouse controller.
 
             ## Downloads
-            - **Windows**: `.exe` installer for Windows 10/11
-            - **macOS Intel**: `.dmg` for Intel Macs
-            - **macOS ARM**: `.dmg` for Apple Silicon (M1/M2/M3)
+            - Windows: `.exe` installer
+            - macOS Intel: `.dmg`
+            - macOS Apple Silicon: `.dmg`
 
-            ## Installation
-            1. Download the installer for your OS
-            2. Run the installer and follow the prompts
-            3. Launch Cursor and run the onboarding wizard
-            4. Start controlling your mouse with hand gestures!
-
-            ## Release Notes
-            - Hand gesture tracking
-            - Eye gaze support (optional)
-            - Customizable gesture bindings
-            - Cross-platform support
-
-            [View on GitHub](https://github.com)
-            [Read Documentation](https://github.com)
-
-            ---
-            MIT License • Open Source
+            Built with MediaPipe. Switch between hand and eye control in Settings.
+          releaseDraft: false
+          prerelease: false
+          args: --target ${{ matrix.target }}

@@ -4,11 +4,13 @@ from mediapipe.tasks.python import vision
 import logging
 import numpy as np
 
+from .paths import model_path as _model_path
+
 logger = logging.getLogger(__name__)
 
 class EyeTracker:
-    def __init__(self, model_path: str = "src-python/models/face_landmarker.task", gpu: bool = False):
-        self.model_path = model_path
+    def __init__(self, model_path: str = None, gpu: bool = False):
+        self.model_path = model_path or _model_path("face_landmarker.task")
         self.gpu = gpu
         self.detector = None
         self.last_detection = None

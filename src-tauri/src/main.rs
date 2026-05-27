@@ -5,8 +5,12 @@ use tauri::Manager;
 
 mod commands;
 
+use commands::SidecarState;
+
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_shell::init())
+        .manage(SidecarState::default())
         .invoke_handler(tauri::generate_handler![
             commands::start_backend,
             commands::stop_backend,
