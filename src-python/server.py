@@ -65,14 +65,20 @@ app_state = AppState()
 @app.on_event("startup")
 async def startup():
     logger.info("Cursor backend starting up...")
-    if app_state.hand_tracker.initialize() and app_state.eye_tracker.initialize():
-        if app_state.camera.start():
-            app_state.is_tracking = True
-            logger.info("All systems initialized successfully")
-        else:
-            logger.error("Failed to start camera")
+    hand_init = app_state.hand_tracker.initialize()
+    if not hand_init:
+        logger.warning("Hand tracking initialization failed - continuing without hand tracking")
+
+    eye_init = app_state.eye_tracker.initialize()
+    if not eye_init:
+        logger.warning("Eye tracking initialization failed - continuing without eye tracking")
+
+    if app_state.camera.start():
+        app_state.is_tracking = True
+        logger.info("All systems initialized successfully")
     else:
-        logger.error("Failed to initialize trackers")
+        logger.error("Failed to start camera")
+        app_state.is_tracking = False
 
 
 @app.on_event("shutdown")

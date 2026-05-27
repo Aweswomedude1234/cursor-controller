@@ -1,15 +1,15 @@
 @import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap');
 
 :root {
-  --accent: #2563EB;
-  --accent-hover: #1D4ED8;
+  --accent: #A855F7;
+  --accent-hover: #9333EA;
   --success: #10B981;
   --danger: #EF4444;
-  --bg-primary: #FFFFFF;
-  --bg-secondary: #F8F9FA;
-  --text-primary: #111827;
-  --text-secondary: #6B7280;
-  --border: #E5E7EB;
+  --bg-primary: #0F0F0F;
+  --bg-secondary: #1A1A1A;
+  --text-primary: #FFFFFF;
+  --text-secondary: #B0B0B0;
+  --border: #2A2A2A;
   --radius: 12px;
 }
 
@@ -97,7 +97,7 @@ body {
 .hero {
   padding: 80px 0 120px;
   text-align: center;
-  background: linear-gradient(135deg, #F3F4F6 0%, #FFFFFF 100%);
+  background: linear-gradient(135deg, #0F0F0F 0%, #1A1A1A 100%);
 }
 
 .hero h1 {
@@ -185,7 +185,7 @@ body {
 
 .download-link:hover {
   border-color: var(--accent);
-  background: #EFF6FF;
+  background: rgba(168, 85, 247, 0.1);
   transform: translateY(-4px);
 }
 
@@ -244,7 +244,7 @@ body {
 /* How It Works */
 .how-it-works {
   padding: 100px 0;
-  background: linear-gradient(135deg, #F3F4F6 0%, #FFFFFF 100%);
+  background: linear-gradient(135deg, #1A1A1A 0%, #0F0F0F 100%);
 }
 
 .how-it-works h2 {
@@ -350,7 +350,7 @@ body {
 
 /* Footer */
 .footer {
-  background: #1F2937;
+  background: #0A0A0A;
   color: white;
   padding: 40px 0;
   text-align: center;

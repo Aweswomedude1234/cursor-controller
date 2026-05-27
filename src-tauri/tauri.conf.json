@@ -4,8 +4,8 @@
   "identifier": "dev.cursor-app.cursor",
   "build": {
     "beforeDevCommand": "npm run dev",
-    "devPath": "http://localhost:5173",
     "beforeBuildCommand": "npm run build",
+    "devUrl": "http://localhost:5173",
     "frontendDist": "../dist"
   },
   "app": {
@@ -40,12 +40,14 @@
     ],
     "resources": [],
     "copyright": "© 2026 Cursor Contributors - MIT License",
-    "deb": {
-      "depends": [
-        "libssl1.1",
-        "libxcb-render0",
-        "libxcb-xfixes0"
-      ]
+    "linux": {
+      "deb": {
+        "depends": [
+          "libssl1.1",
+          "libxcb-render0",
+          "libxcb-xfixes0"
+        ]
+      }
     },
     "macOS": {
       "frameworks": [],

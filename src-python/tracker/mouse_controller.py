@@ -1,5 +1,5 @@
 import pynput
-from pynput.mouse import Mouse, Button
+from pynput.mouse import Controller, Button
 from typing import Dict, Optional, Tuple
 import logging
 import time
@@ -14,7 +14,7 @@ class MouseController:
         screen_width: int = 1920,
         screen_height: int = 1080,
     ):
-        self.mouse = Mouse()
+        self.mouse = Controller()
         self.sensitivity = sensitivity
         self.smoothing_enabled = smoothing_enabled
         self.screen_width = screen_width
