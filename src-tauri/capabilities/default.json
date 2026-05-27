@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "identifier": "main-capability",
+  "description": "Cursor main capability",
+  "windows": ["main"],
+  "permissions": [
+    "core:app:allow-app-hide",
+    "core:app:allow-app-show",
+    "core:app:allow-app-exit",
+    "core:window:allow-close",
+    "core:window:allow-label",
+    "core:window:allow-inner-size",
+    "shell:allow-execute",
+    "shell:allow-spawn",
+    {
+      "identifier": "shell:allow-sidecar",
+      "allow": [
+        {
+          "sidecar": "cursor-backend"
+        }
+      ]
+    }
+  ]
+}

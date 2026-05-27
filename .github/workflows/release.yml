@@ -1,0 +1,51 @@
+name: Create Release
+
+on:
+  workflow_run:
+    workflows: ["Build & Release"]
+    types: [completed]
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion == 'success'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            windows-release/*
+            macos-x86_64-apple-darwin-release/*
+            macos-aarch64-apple-darwin-release/*
+          body: |
+            # Cursor v${{ github.ref_name }}
+
+            Hand gesture and eye tracking mouse controller.
+
+            ## Downloads
+            - **Windows**: `.exe` installer for Windows 10/11
+            - **macOS Intel**: `.dmg` for Intel Macs
+            - **macOS ARM**: `.dmg` for Apple Silicon (M1/M2/M3)
+
+            ## Installation
+            1. Download the installer for your OS
+            2. Run the installer and follow the prompts
+            3. Launch Cursor and run the onboarding wizard
+            4. Start controlling your mouse with hand gestures!
+
+            ## Release Notes
+            - Hand gesture tracking
+            - Eye gaze support (optional)
+            - Customizable gesture bindings
+            - Cross-platform support
+
+            [View on GitHub](https://github.com)
+            [Read Documentation](https://github.com)
+
+            ---
+            MIT License • Open Source
