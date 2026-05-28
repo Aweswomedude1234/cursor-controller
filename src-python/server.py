@@ -249,10 +249,19 @@ async def tracking_loop():
         # Process gestures
         gestures = app_state.gesture_engine.process(hand_detection, eye_detection)
 
-        # Control mouse
+        # Control mouse using the user's configurable gesture bindings
         if app_state.calibration_mode != "hand":
             gaze_blend = app_state.settings.get("eye_tracking.gaze_blend_weight", 0.3)
-            app_state.mouse_controller.handle_gesture(gestures, gaze_blend_weight=gaze_blend)
+            bindings = app_state.settings.get("gestures.bindings", [])
+            app_state.mouse_controller.sensitivity = app_state.settings.get(
+                "cursor.sensitivity", 1.5
+            )
+            app_state.mouse_controller.smoothing_enabled = (
+                app_state.settings.get("cursor.smoothing_factor", 0.5) > 0
+            )
+            app_state.mouse_controller.handle_gesture(
+                gestures, bindings=bindings, gaze_blend_weight=gaze_blend
+            )
 
         # Prepare frame data for WebSocket
         frame_data_payload = {

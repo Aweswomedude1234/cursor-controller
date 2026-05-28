@@ -1,6 +1,5 @@
 import { useNavigate } from 'react-router-dom'
 import { useOnboarding } from '../hooks/useOnboarding'
-import { useSettings } from '../hooks/useSettings'
 import Step1_Welcome from './onboarding/Step1_Welcome'
 import Step2_Camera from './onboarding/Step2_Camera'
 import Step3_HandCalibration from './onboarding/Step3_HandCalibration'
@@ -10,7 +9,6 @@ import Step5_GestureTest from './onboarding/Step5_GestureTest'
 export default function Onboarding() {
   const navigate = useNavigate()
   const { currentStep, nextStep, previousStep } = useOnboarding()
-  const { settings } = useSettings()
 
   const steps = ['welcome', 'camera', 'hand-calibration', 'eye-calibration', 'gesture-test']
   const currentIndex = steps.indexOf(currentStep)

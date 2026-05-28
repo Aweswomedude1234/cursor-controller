@@ -24,6 +24,7 @@ share/python-wheels/
 MANIFEST
 *.venv
 venv/
+.buildvenv/
 ENV/
 env/
 

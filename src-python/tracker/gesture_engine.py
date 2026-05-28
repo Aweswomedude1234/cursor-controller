@@ -62,6 +62,20 @@ class GestureEngine:
                         "distance": pinch_distance_middle,
                     }
 
+                # Static finger-pose gestures (fist / peace / thumbs up)
+                idx_up = self._finger_extended(landmarks, 8, 6)
+                mid_up = self._finger_extended(landmarks, 12, 10)
+                ring_up = self._finger_extended(landmarks, 16, 14)
+                pinky_up = self._finger_extended(landmarks, 20, 18)
+                thumb_up = self._finger_extended(landmarks, 4, 2)
+
+                if not any([idx_up, mid_up, ring_up, pinky_up, thumb_up]):
+                    current_gestures["fist"] = {"detected": True, "confidence": 0.9}
+                elif idx_up and mid_up and not ring_up and not pinky_up:
+                    current_gestures["peace_sign"] = {"detected": True, "confidence": 0.9}
+                elif thumb_up and not any([idx_up, mid_up, ring_up, pinky_up]):
+                    current_gestures["thumbs_up"] = {"detected": True, "confidence": 0.9}
+
                 # Two-finger vertical swipe (scroll)
                 index_extended = landmarks[8]["y"] > landmarks[6]["y"]
                 middle_extended = landmarks[12]["y"] > landmarks[10]["y"]
@@ -124,6 +138,14 @@ class GestureEngine:
 
         self.last_gestures = current_gestures
         return current_gestures
+
+    def _finger_extended(self, landmarks, tip_idx: int, pip_idx: int) -> bool:
+        """Orientation-independent: a finger is extended when its tip is farther
+        from the wrist than its middle (pip) joint."""
+        wrist = landmarks[0]
+        return self._euclidean_distance(landmarks[tip_idx], wrist) > self._euclidean_distance(
+            landmarks[pip_idx], wrist
+        )
 
     def _euclidean_distance(self, point1: dict, point2: dict) -> float:
         """Calculate 3D euclidean distance"""

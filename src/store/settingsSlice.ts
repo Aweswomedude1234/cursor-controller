@@ -10,7 +10,7 @@ interface SettingsState {
   fetchSettings: () => Promise<void>;
 }
 
-export const useSettingsStore = create<SettingsState>((set, get) => ({
+export const useSettingsStore = create<SettingsState>((set) => ({
   settings: null,
   loading: false,
   error: null,
