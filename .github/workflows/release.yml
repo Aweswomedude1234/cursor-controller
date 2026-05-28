@@ -83,8 +83,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ github.ref_name || inputs.tag }}
-          releaseName: 'Cursor ${{ github.ref_name || inputs.tag }}'
+          tagName: ${{ inputs.tag || github.ref_name }}
+          releaseName: 'Cursor ${{ inputs.tag || github.ref_name }}'
           releaseBody: |
             Hand gesture and eye tracking mouse controller.
 
