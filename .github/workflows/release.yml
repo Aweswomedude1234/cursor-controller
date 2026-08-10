@@ -28,9 +28,25 @@ jobs:
           - os: macos-14
             target: aarch64-apple-darwin
             sidecar_ext: ''
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            sidecar_ext: ''
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            build-essential \
+            libssl-dev
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -56,19 +72,24 @@ jobs:
         shell: bash
         run: |
           cd src-python
-          pyinstaller cursor_backend.spec
+          pyinstaller mouse_backend.spec
 
       - name: Copy sidecar binary
         shell: bash
         run: |
           mkdir -p src-tauri/binaries
-          cp "src-python/dist/cursor-backend${{ matrix.sidecar_ext }}" \
-            "src-tauri/binaries/cursor-backend-${{ matrix.target }}${{ matrix.sidecar_ext }}"
+          cp "src-python/dist/mouse-backend${{ matrix.sidecar_ext }}" \
+            "src-tauri/binaries/mouse-backend-${{ matrix.target }}${{ matrix.sidecar_ext }}"
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+
+      - name: Cache Rust build
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -84,16 +105,19 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ inputs.tag || github.ref_name }}
-          releaseName: 'Cursor ${{ inputs.tag || github.ref_name }}'
+          releaseName: 'MOUSE ${{ inputs.tag || github.ref_name }}'
           releaseBody: |
-            Hand gesture and eye tracking mouse controller.
+            MOUSE — control your computer's pointer with hand gestures and eye
+            tracking, fully offline.
 
             ## Downloads
-            - Windows: `.exe` installer
-            - macOS Intel: `.dmg`
-            - macOS Apple Silicon: `.dmg`
+            - **Windows:** `.exe` (NSIS) / `.msi` installer
+            - **macOS (Apple Silicon):** `.dmg`
+            - **macOS (Intel):** `.dmg`
+            - **Linux:** `.AppImage` and `.deb`
 
-            Built with MediaPipe. Switch between hand and eye control in Settings.
+            Built with MediaPipe. Set up hand and eye gestures in onboarding;
+            everything runs locally on your machine.
           releaseDraft: false
           prerelease: false
           args: --target ${{ matrix.target }}

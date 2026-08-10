@@ -19,6 +19,7 @@ export type ActionType =
   | 'zoom'
   | 'drag_start'
   | 'drag_end'
+  | 'toggle_mouse'
   | 'none';
 
 export interface GestureBinding {

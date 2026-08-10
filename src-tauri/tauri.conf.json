@@ -1,7 +1,7 @@
 {
-  "productName": "Cursor",
+  "productName": "MOUSE",
   "version": "0.1.0",
-  "identifier": "dev.cursor-app.cursor",
+  "identifier": "app.getmouse.mouse",
   "build": {
     "beforeDevCommand": "npm run dev",
     "beforeBuildCommand": "npm run build",
@@ -11,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "Cursor - Hand Gesture Controller",
+        "title": "MOUSE",
         "width": 900,
         "height": 650,
         "minWidth": 800,
@@ -36,17 +36,16 @@
       "icons/icon.ico"
     ],
     "externalBin": [
-      "binaries/cursor-backend"
+      "binaries/mouse-backend"
     ],
     "resources": [],
-    "copyright": "© 2026 Cursor Contributors - MIT License",
+    "copyright": "© 2026 MOUSE Contributors - MIT License",
+    "category": "Utility",
+    "shortDescription": "Hand & eye tracking mouse controller",
+    "longDescription": "MOUSE lets you control your computer's pointer with hand gestures and eye tracking, fully offline.",
     "linux": {
       "deb": {
-        "depends": [
-          "libssl1.1",
-          "libxcb-render0",
-          "libxcb-xfixes0"
-        ]
+        "depends": []
       }
     },
     "macOS": {

@@ -1,4 +1,4 @@
-# Cursor — Hand Gesture Mouse Controller
+# MOUSE — Hand Gesture Mouse Controller
 
 Control your computer with hand gestures and eye gaze. Built with MediaPipe, Tauri, and React.
 
@@ -24,7 +24,7 @@ Control your computer with hand gestures and eye gaze. Built with MediaPipe, Tau
 - [Download for macOS (.dmg)](https://github.com/yourusername/cursor/releases/latest)
 
 ### First Run
-1. Install and launch Cursor
+1. Install and launch MOUSE
 2. Allow camera access when prompted
 3. Follow the 5-step onboarding wizard:
    - Camera check
@@ -155,7 +155,7 @@ Webcam
 | Thumb + Middle Pinch | Pinch distance | Right click | Yes |
 | Two-Finger Vertical | Hand position | Scroll | Yes |
 | Two-Hand Spread/Close | Inter-hand distance | Zoom | Yes |
-| Eye Gaze | Eye iris offset | Cursor blend (30% default) | Yes |
+| Eye Gaze | Eye iris offset | MOUSE blend (30% default) | Yes |
 
 ## Configuration
 
@@ -205,7 +205,7 @@ Example settings:
 ### Performance Tuning
 
 - **CPU usage too high?** Reduce `target_fps` in settings or disable eye tracking
-- **Cursor jittery?** Increase `smoothing_factor` (0.0 = disabled, 1.0 = max smoothing)
+- **MOUSE jittery?** Increase `smoothing_factor` (0.0 = disabled, 1.0 = max smoothing)
 - **Gestures not detecting?** Lower `min_detection_confidence` in hand_tracking settings
 
 ### Debugging
@@ -234,7 +234,7 @@ localStorage.setItem('DEBUG', 'cursor:*')
 - Lower detection confidence threshold in settings
 
 **App won't start**
-- Ensure no other Cursor instance is running
+- Ensure no other MOUSE instance is running
 - Check port 9842 is available (if in use, close the app using it)
 - Try deleting the settings file and restarting
 

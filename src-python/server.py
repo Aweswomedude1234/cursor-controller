@@ -1,7 +1,10 @@
 import asyncio
+import base64
 import json
 import logging
 from typing import Optional, List
+import cv2
+import numpy as np
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
@@ -23,7 +26,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Cursor Backend", version="0.1.0")
+app = FastAPI(title="MOUSE Backend", version="0.1.0")
 
 # CORS
 app.add_middleware(
@@ -58,13 +61,19 @@ class AppState:
         # Calibration modes
         self.calibration_mode = None
 
+        # Whether mouse control is paused (the "turn off MOUSE" state). The
+        # camera + preview keep running so the UI can show the paused status.
+        self.paused = False
+        self._prev_toggle = False
+        self._last_preview_ts = 0.0
+
 app_state = AppState()
 
 # ============ Initialization ============
 
 @app.on_event("startup")
 async def startup():
-    logger.info("Cursor backend starting up...")
+    logger.info("MOUSE backend starting up...")
     hand_init = app_state.hand_tracker.initialize()
     if not hand_init:
         logger.warning("Hand tracking initialization failed - continuing without hand tracking")
@@ -75,6 +84,10 @@ async def startup():
 
     if app_state.camera.start():
         app_state.is_tracking = True
+        # Start the main tracking loop now that the camera is live. Starting it
+        # here (rather than at import/main time) avoids racing the is_tracking
+        # flag, which would otherwise let the loop exit immediately.
+        asyncio.create_task(tracking_loop())
         logger.info("All systems initialized successfully")
     else:
         logger.error("Failed to start camera")
@@ -95,8 +108,28 @@ async def health():
     return {
         "status": "ok",
         "tracking": app_state.is_tracking,
+        "paused": app_state.paused,
         "camera": app_state.camera.get_camera_info(),
     }
+
+
+@app.post("/tracking/toggle")
+async def toggle_tracking():
+    """Pause/resume mouse control (the "turn MOUSE off" switch)."""
+    app_state.paused = not app_state.paused
+    return {"paused": app_state.paused}
+
+
+@app.post("/tracking/pause")
+async def pause_tracking():
+    app_state.paused = True
+    return {"paused": True}
+
+
+@app.post("/tracking/resume")
+async def resume_tracking():
+    app_state.paused = False
+    return {"paused": False}
 
 
 @app.get("/settings")
@@ -216,26 +249,70 @@ async def broadcast_frame(frame_data: dict):
             app_state.ws_clients.remove(client)
 
 
+# ============ Detection → overlay helpers ============
+
+PREVIEW_WIDTH = 480       # downscaled width for the live preview JPEG
+PREVIEW_QUALITY = 60      # JPEG quality
+PREVIEW_INTERVAL = 1 / 18  # seconds between preview frames (~18 fps)
+
+
+def _bbox_from_landmarks(landmarks, pad: float = 0.04):
+    """Return a normalized [x0, y0, x1, y1] box around landmarks (0..1)."""
+    xs = [lm["x"] if isinstance(lm, dict) else lm.x for lm in landmarks]
+    ys = [lm["y"] if isinstance(lm, dict) else lm.y for lm in landmarks]
+    x0, x1 = min(xs) - pad, max(xs) + pad
+    y0, y1 = min(ys) - pad, max(ys) + pad
+    return [
+        round(max(0.0, x0), 4),
+        round(max(0.0, y0), 4),
+        round(min(1.0, x1), 4),
+        round(min(1.0, y1), 4),
+    ]
+
+
+def _encode_preview(frame_bgr) -> Optional[str]:
+    """Downscale + JPEG-encode a BGR frame into a data URI, or None on failure."""
+    try:
+        h, w = frame_bgr.shape[:2]
+        if w > PREVIEW_WIDTH:
+            scale = PREVIEW_WIDTH / float(w)
+            frame_bgr = cv2.resize(frame_bgr, (PREVIEW_WIDTH, int(h * scale)))
+        ok, buf = cv2.imencode(
+            ".jpg", frame_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), PREVIEW_QUALITY]
+        )
+        if not ok:
+            return None
+        b64 = base64.b64encode(buf.tobytes()).decode("ascii")
+        return f"data:image/jpeg;base64,{b64}"
+    except Exception as e:
+        logger.debug(f"Preview encode failed: {e}")
+        return None
+
+
 # ============ Main tracking loop ============
 
 async def tracking_loop():
     """Main gesture tracking and mouse control loop"""
-    frame_count = 0
+    import time
 
     while app_state.is_tracking:
         frame = app_state.camera.get_frame()
         if frame is None:
-            await asyncio.sleep(0.001)
+            await asyncio.sleep(0.005)
             continue
 
-        frame_data, frame_num = frame
+        frame_bgr, frame_num = frame
+        # MediaPipe expects RGB; OpenCV gives us BGR.
+        frame_rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
+
+        eye_enabled = app_state.settings.get("eye_tracking.enabled", False)
+        mode = "eye" if eye_enabled else "hand"
 
         # Run detections
-        hand_detection = app_state.hand_tracker.detect(frame_data)
-        eye_detection = None
-
-        if app_state.settings.get("eye_tracking.enabled", False):
-            eye_detection = app_state.eye_tracker.detect(frame_data)
+        hand_detection = app_state.hand_tracker.detect(frame_rgb) or {
+            "detected": False, "hand_count": 0, "hands": []
+        }
+        eye_detection = app_state.eye_tracker.detect(frame_rgb) if eye_enabled else None
 
         # Process hand calibration
         if app_state.calibration_mode == "hand" and hand_detection.get("detected"):
@@ -249,10 +326,22 @@ async def tracking_loop():
         # Process gestures
         gestures = app_state.gesture_engine.process(hand_detection, eye_detection)
 
+        # "Turn off MOUSE" gesture: any binding whose action is toggle_mouse.
+        bindings = app_state.settings.get("gestures.bindings", [])
+        toggle_now = any(
+            b.get("enabled")
+            and b.get("action") == "toggle_mouse"
+            and gestures.get(b.get("gesture"), {}).get("detected")
+            for b in bindings
+        )
+        if toggle_now and not app_state._prev_toggle:
+            app_state.paused = not app_state.paused
+            logger.info(f"MOUSE {'paused' if app_state.paused else 'resumed'} via gesture")
+        app_state._prev_toggle = toggle_now
+
         # Control mouse using the user's configurable gesture bindings
-        if app_state.calibration_mode != "hand":
+        if app_state.calibration_mode != "hand" and not app_state.paused:
             gaze_blend = app_state.settings.get("eye_tracking.gaze_blend_weight", 0.3)
-            bindings = app_state.settings.get("gestures.bindings", [])
             app_state.mouse_controller.sensitivity = app_state.settings.get(
                 "cursor.sensitivity", 1.5
             )
@@ -263,23 +352,62 @@ async def tracking_loop():
                 gestures, bindings=bindings, gaze_blend_weight=gaze_blend
             )
 
-        # Prepare frame data for WebSocket
-        frame_data_payload = {
+        # ---- Build overlay detections (normalized boxes + labels) ----
+        active_gesture = app_state.gesture_engine.get_active_gesture()
+        detections = []
+
+        for hand in hand_detection.get("hands", []):
+            label = hand.get("handedness", "Hand")
+            if active_gesture:
+                label = f"{label} · {active_gesture.replace('_', ' ')}"
+            detections.append({
+                "kind": "hand",
+                "box": _bbox_from_landmarks(hand["landmarks"]),
+                "label": label,
+                "score": round(float(hand.get("confidence", 0.0)), 2),
+            })
+
+        eyes = []
+        if eye_detection and eye_detection.get("detected"):
+            face_landmarks = eye_detection.get("landmarks")
+            if face_landmarks:
+                detections.append({
+                    "kind": "face",
+                    "box": _bbox_from_landmarks(face_landmarks, pad=0.02),
+                    "label": "Face",
+                    "score": 1.0,
+                })
+            for iris in (eye_detection.get("left_iris"), eye_detection.get("right_iris")):
+                if iris:
+                    eyes.append({"x": round(float(iris["x"]), 4), "y": round(float(iris["y"]), 4)})
+
+        # ---- Assemble payload ----
+        payload = {
+            "mode": mode,
+            "paused": app_state.paused,
             "hand_detected": hand_detection.get("detected", False),
             "hand_count": hand_detection.get("hand_count", 0),
-            "active_gesture": app_state.gesture_engine.get_active_gesture(),
-            "gaze_detected": eye_detection.get("detected", False) if eye_detection else False,
+            "active_gesture": active_gesture,
+            "gaze_detected": bool(eye_detection.get("detected")) if eye_detection else False,
+            "detections": detections,
+            "eyes": eyes,
         }
 
         if hand_detection.get("detected") and hand_detection["hand_count"] > 0:
             landmarks = hand_detection["hands"][0]["landmarks"]
-            frame_data_payload["landmarks_normalized"] = [
+            payload["landmarks_normalized"] = [
                 [lm["x"], lm["y"], lm["z"]] for lm in landmarks
             ]
 
-        await broadcast_frame(frame_data_payload)
+        # ---- Throttled live preview ----
+        now = time.time()
+        if app_state.ws_clients and (now - app_state._last_preview_ts) >= PREVIEW_INTERVAL:
+            preview = _encode_preview(frame_bgr)
+            if preview:
+                payload["frame"] = preview
+            app_state._last_preview_ts = now
 
-        frame_count += 1
+        await broadcast_frame(payload)
         await asyncio.sleep(0.001)
 
 
@@ -294,18 +422,5 @@ async def start_tracking():
 # ============ Main ============
 
 if __name__ == "__main__":
-    # Start tracking loop
-    async def run():
-        async with asyncio.TaskGroup() as tg:
-            tg.create_task(tracking_loop())
-            tg.create_task(
-                asyncio.to_thread(
-                    uvicorn.run,
-                    app,
-                    host="127.0.0.1",
-                    port=9842,
-                    log_level="info",
-                )
-            )
-
-    asyncio.run(run())
+    # The tracking loop is started by the FastAPI startup event.
+    uvicorn.run(app, host="127.0.0.1", port=9842, log_level="info")

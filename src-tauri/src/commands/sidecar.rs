@@ -21,7 +21,7 @@ pub async fn start_backend(app: AppHandle) -> Result<String, String> {
 
     let sidecar = app
         .shell()
-        .sidecar("cursor-backend")
+        .sidecar("mouse-backend")
         .map_err(|e| format!("Failed to create sidecar: {}", e))?;
 
     let (_rx, child) = sidecar
@@ -36,7 +36,10 @@ pub async fn start_backend(app: AppHandle) -> Result<String, String> {
 #[tauri::command]
 pub async fn stop_backend(app: AppHandle) -> Result<String, String> {
     let state: State<SidecarState> = app.state();
-    if let Some(child) = state.backend.lock().map_err(|e| e.to_string())?.take() {
+    // Take the child out and release the mutex guard before killing it, so the
+    // guard's lifetime doesn't extend past the function's borrow of `state`.
+    let child = state.backend.lock().map_err(|e| e.to_string())?.take();
+    if let Some(child) = child {
         child.kill().map_err(|e| e.to_string())?;
         Ok("Backend stopped".to_string())
     } else {

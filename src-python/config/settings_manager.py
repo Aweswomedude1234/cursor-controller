@@ -20,11 +20,11 @@ class SettingsManager:
         """Get platform-specific settings path"""
         if platform.system() == "Windows":
             app_data = os.getenv("APPDATA", os.path.expanduser("~\\AppData\\Roaming"))
-            settings_dir = Path(app_data) / "cursor"
+            settings_dir = Path(app_data) / "MOUSE"
         elif platform.system() == "Darwin":  # macOS
-            settings_dir = Path.home() / "Library" / "Application Support" / "cursor"
+            settings_dir = Path.home() / "Library" / "Application Support" / "MOUSE"
         else:  # Linux
-            settings_dir = Path.home() / ".config" / "cursor"
+            settings_dir = Path.home() / ".config" / "MOUSE"
 
         return settings_dir / "settings.json"
 

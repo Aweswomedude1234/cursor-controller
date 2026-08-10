@@ -5,8 +5,9 @@ import { WebSocketMessage, TrackingFrame } from '../types/events';
 export const useBackendWS = () => {
   const wsRef = useRef<WebSocket | null>(null);
   const updateFrame = useTrackingStore((state) => state.updateFrame);
+  const setConnected = useTrackingStore((state) => state.setConnected);
   const reconnectAttempts = useRef(0);
-  const MAX_RECONNECT_ATTEMPTS = 10;
+  const MAX_RECONNECT_ATTEMPTS = 100;
   const RECONNECT_DELAY = 1000;
 
   useEffect(() => {
@@ -17,6 +18,7 @@ export const useBackendWS = () => {
         wsRef.current.onopen = () => {
           console.log('WebSocket connected');
           reconnectAttempts.current = 0;
+          setConnected(true);
         };
 
         wsRef.current.onmessage = (event) => {
@@ -36,6 +38,7 @@ export const useBackendWS = () => {
 
         wsRef.current.onclose = () => {
           console.log('WebSocket closed, attempting to reconnect...');
+          setConnected(false);
           if (reconnectAttempts.current < MAX_RECONNECT_ATTEMPTS) {
             reconnectAttempts.current++;
             setTimeout(connectWebSocket, RECONNECT_DELAY);

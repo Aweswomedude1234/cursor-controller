@@ -1,7 +1,7 @@
 {
-  "name": "cursor",
+  "name": "mouse",
   "version": "0.1.0",
-  "description": "Hand Gesture Mouse Controller",
+  "description": "MOUSE — Hand Gesture & Eye Tracking Mouse Controller",
   "type": "module",
   "scripts": {
     "dev": "vite",

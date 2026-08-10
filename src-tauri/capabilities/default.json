@@ -1,24 +1,20 @@
 {
   "version": 1,
   "identifier": "main-capability",
-  "description": "Cursor main capability",
+  "description": "MOUSE main capability",
   "windows": ["main"],
   "permissions": [
+    "core:default",
     "core:app:allow-app-hide",
     "core:app:allow-app-show",
-    "core:app:allow-app-exit",
     "core:window:allow-close",
-    "core:window:allow-label",
     "core:window:allow-inner-size",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
     "shell:allow-execute",
     "shell:allow-spawn",
-    {
-      "identifier": "shell:allow-sidecar",
-      "allow": [
-        {
-          "sidecar": "cursor-backend"
-        }
-      ]
-    }
+    "global-shortcut:allow-register",
+    "global-shortcut:allow-unregister",
+    "global-shortcut:allow-is-registered"
   ]
 }

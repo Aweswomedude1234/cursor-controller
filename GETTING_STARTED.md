@@ -1,14 +1,14 @@
-# Getting Started with Cursor
+# Getting Started with MOUSE
 
 ## Overview
 
-Cursor is a complete hand gesture + eye tracking mouse controller. This guide walks you through building and running the application from source.
+MOUSE is a complete hand gesture + eye tracking mouse controller. This guide walks you through building and running the application from source.
 
 ## Architecture Quick Reference
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│           Cursor Desktop Application                     │
+│           MOUSE Desktop Application                     │
 ├──────────────────────────┬──────────────────────────────┤
 │ Tauri (Rust + React)     │ Python FastAPI Sidecar       │
 │ - UI/Dashboard           │ - MediaPipe tracking         │

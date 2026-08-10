@@ -51,11 +51,18 @@ class CameraCapture:
             await asyncio.sleep(1 / self.target_fps)
 
     def get_frame(self):
-        """Non-blocking frame retrieval"""
-        try:
-            return self.frame_queue.get_nowait()
-        except:
+        """Grab the latest frame directly from the capture device.
+
+        Returns a (frame_bgr, frame_number) tuple, or None if no frame is
+        available. Frames come from OpenCV in BGR order.
+        """
+        if not self.cap or not self.is_running:
             return None
+        ret, frame = self.cap.read()
+        if not ret:
+            return None
+        self.frame_count += 1
+        return (frame, self.frame_count)
 
     def stop(self):
         self.is_running = False

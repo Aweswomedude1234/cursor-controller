@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Cursor Backend - Hand Gesture Mouse Controller
+MOUSE Backend - Hand Gesture & Eye Tracking Mouse Controller
 Entry point for the Python FastAPI server
 """
 import asyncio
@@ -18,14 +18,14 @@ logger = logging.getLogger(__name__)
 # Add src-python to path for imports
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from server import app, tracking_loop, app_state
+from server import app, app_state  # noqa: F401
 import uvicorn
 
 
 async def main():
     """Main entry point"""
     logger.info("=" * 60)
-    logger.info("Cursor Backend v0.1.0")
+    logger.info("MOUSE Backend v0.1.0")
     logger.info("Hand Gesture & Eye Tracking Mouse Controller")
     logger.info("=" * 60)
 
@@ -38,10 +38,9 @@ async def main():
     )
     server = uvicorn.Server(config)
 
-    # Run server and tracking loop concurrently
-    async with asyncio.TaskGroup() as tg:
-        tg.create_task(server.serve())
-        tg.create_task(tracking_loop())
+    # The tracking loop is started by the FastAPI startup event once the
+    # camera is live, so we only need to run the server here.
+    await server.serve()
 
 
 if __name__ == "__main__":

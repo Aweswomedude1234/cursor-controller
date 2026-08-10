@@ -1,26 +1,24 @@
+import { useState } from 'react'
 import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { useBackendWS } from './hooks/useBackendWS'
 import { useSettings } from './hooks/useSettings'
 import { useOnboarding } from './hooks/useOnboarding'
+import { useGlobalShortcut } from './hooks/useGlobalShortcut'
+import LoadingScreen from './components/LoadingScreen'
 import Dashboard from './pages/Dashboard'
 import Settings from './pages/Settings'
 import Onboarding from './pages/Onboarding'
 
 export default function App() {
   useBackendWS()
+  useGlobalShortcut()
   const { settings, loading } = useSettings()
   const onboarded = settings?.calibration?.hand?.completed ?? false
   const { completed } = useOnboarding(onboarded)
+  const [booted, setBooted] = useState(false)
 
-  if (loading) {
-    return (
-      <div className="w-full h-full flex items-center justify-center bg-white">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-text-secondary">Connecting to backend...</p>
-        </div>
-      </div>
-    )
+  if (!booted) {
+    return <LoadingScreen ready={!loading} onComplete={() => setBooted(true)} />
   }
 
   return (

@@ -1,6 +1,6 @@
-# Building Cursor Releases
+# Building MOUSE Releases
 
-This guide explains how to build Cursor for Windows (.exe) and macOS (.dmg).
+This guide explains how to build MOUSE for Windows (.exe) and macOS (.dmg).
 
 ## Prerequisites
 
@@ -78,7 +78,7 @@ git push origin v0.1.0
 3. Create a GitHub release and upload the built files:
    - Go to https://github.com/Aweswomedude1234/cursor-controller/releases/new
    - Tag: `v0.1.0`
-   - Title: `Cursor 0.1.0`
+   - Title: `MOUSE 0.1.0`
    - Upload files:
      - `cursor_0.1.0_x64-setup.exe` (Windows)
      - `cursor_0.1.0_x64.dmg` (macOS Intel)
