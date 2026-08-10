@@ -32,6 +32,8 @@ env/
 *.manifest
 *.spec
 src-python/*.spec
+# ...but keep our backend build spec (needed by CI)
+!src-python/mouse_backend.spec
 
 # Tauri
 src-tauri/target/
