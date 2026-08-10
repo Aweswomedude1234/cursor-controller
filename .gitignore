@@ -13,8 +13,8 @@ eggs/
 lib/
 lib64/
 # ...but the frontend source lib/ is not a Python build dir
-!src/lib/
-!src/lib/**
+!shared/src/lib/
+!shared/src/lib/**
 parts/
 sdist/
 var/
@@ -34,13 +34,12 @@ env/
 # PyInstaller
 *.manifest
 *.spec
-src-python/*.spec
 # ...but keep our backend build spec (needed by CI)
-!src-python/mouse_backend.spec
+!shared/src-python/mouse_backend.spec
 
 # Tauri
-src-tauri/target/
-src-tauri/Cargo.lock
+shared/src-tauri/target/
+shared/src-tauri/Cargo.lock
 
 # Node
 node_modules/
@@ -62,6 +61,5 @@ dist/
 
 # Settings & runtime
 .settings.json.local
-src-python/models/*.task
-cursor-backend
-src-tauri/binaries/*
+shared/src-python/models/*.task
+shared/src-tauri/binaries/*

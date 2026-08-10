@@ -53,30 +53,30 @@ jobs:
       - name: Download MediaPipe models
         shell: bash
         run: |
-          mkdir -p src-python/models
-          curl -L -o src-python/models/hand_landmarker.task \
+          mkdir -p shared/src-python/models
+          curl -L -o shared/src-python/models/hand_landmarker.task \
             https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
-          curl -L -o src-python/models/face_landmarker.task \
+          curl -L -o shared/src-python/models/face_landmarker.task \
             https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
 
       - name: Install Python dependencies
         shell: bash
         run: |
-          cd src-python
+          cd shared/src-python
           pip install -r requirements.txt pyinstaller
 
       - name: Build Python backend
         shell: bash
         run: |
-          cd src-python
+          cd shared/src-python
           pyinstaller mouse_backend.spec
 
       - name: Copy sidecar binary
         shell: bash
         run: |
-          mkdir -p src-tauri/binaries
-          cp "src-python/dist/mouse-backend${{ matrix.sidecar_ext }}" \
-            "src-tauri/binaries/mouse-backend-${{ matrix.target }}${{ matrix.sidecar_ext }}"
+          mkdir -p shared/src-tauri/binaries
+          cp "shared/src-python/dist/mouse-backend${{ matrix.sidecar_ext }}" \
+            "shared/src-tauri/binaries/mouse-backend-${{ matrix.target }}${{ matrix.sidecar_ext }}"
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -86,7 +86,7 @@ jobs:
       - name: Cache Rust build
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: shared/src-tauri
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -94,6 +94,7 @@ jobs:
           node-version: '20'
 
       - name: Install npm dependencies
+        working-directory: shared
         run: npm install
 
       - name: Build and publish Tauri app
@@ -101,16 +102,17 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          projectPath: shared
           tagName: ${{ inputs.tag || github.ref_name }}
           releaseName: 'MOUSE ${{ inputs.tag || github.ref_name }}'
           releaseBody: |
-            MOUSE — control your computer's pointer with hand gestures and eye
+            MOUSE, control your computer's pointer with hand gestures and eye
             tracking, fully offline.
 
             ## Downloads
-            - **Windows:** `.exe` (NSIS) / `.msi` installer
-            - **macOS (Apple Silicon):** `.dmg`
-            - **Linux:** `.AppImage` and `.deb`
+            - Windows: `.exe` installer
+            - macOS (Apple Silicon): `.dmg`
+            - Linux: `.AppImage`
 
             Built with MediaPipe. Set up hand and eye gestures in onboarding;
             everything runs locally on your machine.
